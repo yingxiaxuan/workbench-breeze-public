@@ -125,6 +125,6 @@ python app.pyw --headless
 app.pyw               pywebview 启动器 / 原生导出桥
 core/                 引擎、适配器、切分、WAV、存储、HTTP API、首次启动向导
 web/                  单页 UI（HTML/CSS/原生 JS，无构建链）
-adapters/             Breeze / IndexTTS2 适配层
+adapters/             Breeze 适配层
 assets/voices/        默认音色
 ```
