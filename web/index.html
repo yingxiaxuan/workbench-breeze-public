@@ -1,0 +1,804 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>配音工作台</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 64 64%22><rect width=%2264%22 height=%2264%22 rx=%2214%22 fill=%22%23e8a45c%22/><path d=%22M18 26v12M26 18v28M34 12v40M42 22v20M50 28v8%22 stroke=%22%2318120c%22 stroke-width=%225%22 stroke-linecap=%22round%22/></svg>">
+  <link rel="stylesheet" href="/style.css">
+  <link rel="stylesheet" href="/setup.css">
+</head>
+<body>
+  <div class="ambient ambient-a"></div>
+  <div class="ambient ambient-b"></div>
+
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-mark" aria-hidden="true">
+        <span></span><span></span><span></span><span></span><span></span>
+      </div>
+      <div class="brand-copy">
+        <h1>配音工作台</h1>
+        <p>本地语音 · 单句配音</p>
+      </div>
+    </div>
+    <button class="engine-pill" id="enginePill" type="button" title="引擎状态">
+      <span class="status-dot" id="statusDot"></span>
+      <span id="engineText">正在检查引擎</span>
+    </button>
+  </header>
+
+  <main class="shell">
+    <section class="hero dub-only">
+      <div class="hero-copy">
+        <p class="eyebrow">配音棚 / 单句试音</p>
+        <h2>让一句话，<br><em>先有情绪，再有声音。</em></h2>
+        <p class="lede">写下你想让声音怎么演，再放入要配的台词。选择你想使用的音色，生成后试听、保存，或导出 WAV。</p>
+        <div class="session-facts" aria-label="当前生成配置">
+          <span id="factModel">模型加载中</span>
+          <span id="factChunk">自动分段</span>
+          <span><b>1</b> 路生成</span>
+        </div>
+      </div>
+      <button class="mode-summary" type="button" data-open-mode-panel aria-haspopup="dialog"
+        aria-controls="modeModal" aria-label="当前模式：配音。打开工作模式切换">
+        <span class="mode-summary-icon" aria-hidden="true">
+          <svg class="mode-icon-dub" viewBox="0 0 24 24"><path d="M4 10v4M8 7v10M12 4v16M16 8v8M20 11v2"/></svg>
+          <svg class="mode-icon-lab" viewBox="0 0 24 24"><path d="M12 3l1.7 5.3L19 10l-5.3 1.7L12 17l-1.7-5.3L5 10l5.3-1.7Z"/><path d="M19 16l.8 2.2L22 19l-2.2.8L19 22l-.8-2.2L16 19l2.2-.8Z"/></svg>
+        </span>
+        <span class="mode-summary-copy">
+          <span class="mini-label">当前模式 / WORK MODE</span>
+          <strong class="mode-summary-name">配音</strong>
+          <span class="mode-summary-meta">单句试音 · 情绪与音色控制</span>
+        </span>
+        <span class="mode-summary-side">
+          <span>切换模式</span>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>
+        </span>
+      </button>
+    </section>
+
+    <section class="workspace dub-only">
+      <div class="panel input-panel">
+        <div class="panel-heading">
+          <span class="step">01</span>
+          <div>
+            <h3>情绪提示词</h3>
+            <p>描述语气、速度、情绪，越具体越好。</p>
+          </div>
+          <span class="optional">可选</span>
+        </div>
+        <textarea id="emotion" class="emotion-input" maxlength="200"
+          placeholder="例如：有点担心又不想让你看出来，语速偏慢，尾音轻一点"></textarea>
+        <div class="quick-row" id="quickRow">
+          <button type="button" data-emotion="平静克制，像在压住情绪">平静克制</button>
+          <button type="button" data-emotion="温柔，慢一点，带一点笑意">温柔</button>
+          <button type="button" data-emotion="有点担心又不想让你看出来">担心</button>
+          <button type="button" data-emotion="兴奋，语速轻快，尾音上扬">兴奋</button>
+          <button type="button" data-emotion="很疲惫，声音低一点，带一点沙哑">疲惫</button>
+          <button type="button" data-emotion="冷淡，句子之间停顿稍长">冷淡</button>
+        </div>
+        <div class="field-foot">
+          <span class="hint">不填则使用音色自带的基础语气</span>
+          <span class="counter" id="emotionCount">0 / 200</span>
+        </div>
+
+        <div class="divider"></div>
+
+        <div class="panel-heading">
+          <span class="step">02</span>
+          <div>
+            <h3>配音原句</h3>
+            <p>直接写台词，长度随模型与设备能力而定；分段方式在下方单独设置。</p>
+          </div>
+          <span class="required">必填</span>
+        </div>
+        <textarea id="text" class="text-input"
+          placeholder="例如：今天好累啊，但是一想到你回来，我就觉得什么都值得了。"></textarea>
+        <div class="field-foot">
+          <span class="hint" id="segmentHint">自动分段会按标点切分</span>
+          <span class="counter" id="textCount">0 字</span>
+        </div>
+        <div class="chunk-setting" id="chunkSetting">
+          <label class="switch">
+            <input id="autoChunkToggle" type="checkbox">
+            <span class="switch-track" aria-hidden="true"></span>
+            <span class="switch-copy">
+              <strong>自动分段</strong>
+              <span id="chunkEnabledHint">可手动填字数，或点「自动检测」</span>
+            </span>
+          </label>
+          <button class="chunk-detect-btn" id="detectLimitBtn" type="button"
+            title="按当前设备与模型检测可稳定生成的最大字数">自动检测</button>
+          <label class="chunk-size">
+            每次
+            <input id="chunkCharsInput" type="number" min="1" max="600"
+              inputmode="numeric" aria-label="每段字数" placeholder="手动设置">
+            字
+          </label>
+          <span class="chunk-disabled-hint" id="chunkDisabledHint" hidden>关闭后整句一次生成；若本机性能不足，会自动降级分段并提示。</span>
+        </div>
+
+        <div class="divider"></div>
+
+        <div class="panel-heading audio-heading">
+          <span class="step">03</span>
+          <div>
+            <h3>音频设置</h3>
+            <p>固定 seed 复现同一句；高级参数影响情绪贴合与随机性。</p>
+          </div>
+          <span class="optional">可选</span>
+        </div>
+
+        <div class="audio-settings">
+          <div class="audio-grid">
+            <div class="setting-block">
+              <label for="voiceSelect">音色</label>
+              <div class="voice-control">
+                <select id="voiceSelect" class="setting-select"></select>
+                <button class="icon-btn voice-settings-btn" id="voiceSettingsBtn" type="button"
+                  title="音色库与导入" aria-label="音色库与导入" aria-haspopup="dialog">
+                  <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M12 15.2a3.2 3.2 0 1 0 0-6.4 3.2 3.2 0 0 0 0 6.4Z"/>
+                    <path d="M19.4 15a1.7 1.7 0 0 0 .34 1.88l.06.06-2.83 2.83-.06-.06A1.7 1.7 0 0 0 15 19.4a1.7 1.7 0 0 0-1 .6 1.7 1.7 0 0 0-.4 1.1V21h-4v-.1a1.7 1.7 0 0 0-1.1-1.55 1.7 1.7 0 0 0-1.88.34l-.06.06-2.83-2.83.06-.06A1.7 1.7 0 0 0 4.6 15a1.7 1.7 0 0 0-.6-1 1.7 1.7 0 0 0-1.1-.4H3v-4h.1A1.7 1.7 0 0 0 4.65 8.5a1.7 1.7 0 0 0-.34-1.88l-.06-.06 2.83-2.83.06.06A1.7 1.7 0 0 0 9 4.6a1.7 1.7 0 0 0 1-.6 1.7 1.7 0 0 0 .4-1.1V3h4v.1A1.7 1.7 0 0 0 15.5 4.65a1.7 1.7 0 0 0 1.88-.34l.06-.06 2.83 2.83-.06.06A1.7 1.7 0 0 0 19.4 9c.1.36.36.7.7.95.3.2.65.3 1 .3H21v4h-.1A1.7 1.7 0 0 0 19.4 15Z"/>
+                  </svg>
+                </button>
+                <button class="mini-btn audition-btn" id="voiceAuditionBtn" type="button" aria-pressed="false">试听</button>
+              </div>
+            </div>
+            <div class="setting-block">
+              <label for="modelSelect">模型</label>
+              <div class="model-control">
+                <select id="modelSelect" class="setting-select">
+                  <option value="">加载中…</option>
+                </select>
+                <button class="icon-btn" id="modelSettingsBtn" type="button"
+                  title="模型库与导入" aria-label="模型库与导入" aria-haspopup="dialog">
+                  <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M12 15.2a3.2 3.2 0 1 0 0-6.4 3.2 3.2 0 0 0 0 6.4Z"/>
+                    <path d="M19.4 15a1.7 1.7 0 0 0 .34 1.88l.06.06-2.83 2.83-.06-.06A1.7 1.7 0 0 0 15 19.4a1.7 1.7 0 0 0-1 .6 1.7 1.7 0 0 0-.4 1.1V21h-4v-.1a1.7 1.7 0 0 0-1.1-1.55 1.7 1.7 0 0 0-1.88.34l-.06.06-2.83-2.83.06-.06A1.7 1.7 0 0 0 4.6 15a1.7 1.7 0 0 0-.6-1 1.7 1.7 0 0 0-1.1-.4H3v-4h.1A1.7 1.7 0 0 0 4.65 8.5a1.7 1.7 0 0 0-.34-1.88l-.06-.06 2.83-2.83.06.06A1.7 1.7 0 0 0 9 4.6a1.7 1.7 0 0 0 1-.6 1.7 1.7 0 0 0 .4-1.1V3h4v.1A1.7 1.7 0 0 0 15.5 4.65a1.7 1.7 0 0 0 1.88-.34l.06-.06 2.83 2.83-.06.06A1.7 1.7 0 0 0 19.4 9c.1.36.36.7.7.95.3.2.65.3 1 .3H21v4h-.1A1.7 1.7 0 0 0 19.4 15Z"/>
+                  </svg>
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <div class="setting-block seed-block">
+            <div class="seed-row">
+              <div class="seed-cell">
+                <label for="seedInput">Seed</label>
+                <div class="seed-box">
+                  <input id="seedInput" class="seed-input" type="number" min="1"
+                    max="2147483647" inputmode="numeric" placeholder="留空 = 随机" />
+                  <button class="mini-btn" id="seedRandomBtn" type="button">随机</button>
+                  <button class="mini-btn" id="seedLastBtn" type="button">沿用上次</button>
+                </div>
+              </div>
+              <div class="seed-cell">
+                <label for="seedFavoriteSelect">收藏</label>
+                <select id="seedFavoriteSelect" class="setting-select seed-favorite-select"
+                  aria-label="收藏的 seed">
+                  <option value="">选择…</option>
+                </select>
+              </div>
+            </div>
+          </div>
+          <p class="setting-hint">留空随机；输入数字可复现；点预览里的 ☆ 可收藏并写备注。</p>
+
+          <details class="advanced-settings" id="advancedSettings">
+            <summary>高级参数 <span>guidance / temperature / top_k / 段间停顿</span></summary>
+            <div class="advanced-grid">
+              <label>guidance
+                <input id="guidanceInput" type="number" step="0.1" min="1" max="10" value="3" />
+              </label>
+              <label>temperature
+                <input id="temperatureInput" type="number" step="0.1" min="0.1" max="2" value="0.9" />
+              </label>
+              <label>top_k
+                <input id="topKInput" type="number" step="1" min="1" max="200" value="50" />
+              </label>
+              <label>段间停顿 ms
+                <input id="gapInput" type="number" step="50" min="0" max="2000" value="400" />
+              </label>
+            </div>
+          </details>
+        </div>
+
+        <div class="generate-bar">
+          <button class="generate-btn" id="generateBtn" type="button">
+            <span class="btn-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24"><path d="M5 12h2m3 0h2m3 0h2M4 9v6m16-6v6M8 7v10m8-10v10"/></svg>
+            </span>
+            <span id="generateLabel">生成配音</span>
+            <span class="shortcut">Ctrl ↵</span>
+          </button>
+          <button class="cancel-btn" id="cancelGenerateBtn" type="button" hidden>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+            <span>取消</span>
+          </button>
+          <button class="clear-btn" id="clearBtn" type="button"
+            title="清空提示词、原句和参数，保留当前音色与模型">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M4 7h16M9 7V5h6v2m-8 0 1 12h8l1-12M10 11v5m4-5v5"/>
+            </svg>
+            <span>清空</span>
+          </button>
+        </div>
+        <p class="generate-note" id="generateNote">首次生成会装载模型；耗时取决于本机 GPU 与模型，生成中请保持窗口打开。「清空」保留当前音色与模型。</p>
+      </div>
+
+      <aside class="panel preview-panel">
+        <div class="panel-heading">
+          <span class="step">04</span>
+          <div>
+            <h3>预览</h3>
+            <p>先听，再决定要不要留下。</p>
+          </div>
+          <span class="take-tag" id="takeTag">TAKE —</span>
+        </div>
+
+        <div class="preview-empty" id="previewEmpty">
+          <div class="empty-wave" aria-hidden="true">
+            <span></span><span></span><span></span><span></span><span></span>
+            <span></span><span></span><span></span><span></span><span></span>
+            <span></span><span></span><span></span><span></span><span></span>
+          </div>
+          <h4>还没有生成</h4>
+          <p>写下情绪和台词，点击「生成配音」。<br>生成结果会出现在这里。</p>
+        </div>
+
+        <div class="preview-content" id="previewContent" hidden>
+          <div class="player">
+            <button class="play-btn" id="playBtn" type="button" aria-label="播放">
+              <svg class="icon-play" viewBox="0 0 24 24"><path d="M8 5.5v13l11-6.5z"/></svg>
+              <svg class="icon-pause" viewBox="0 0 24 24"><path d="M7 5h4v14H7zm6 0h4v14h-4z"/></svg>
+            </button>
+            <div class="wave-wrap">
+              <canvas id="waveCanvas" width="640" height="72"></canvas>
+              <div class="wave-progress" id="waveProgress"></div>
+            </div>
+            <span class="time" id="timeLabel">0:00</span>
+          </div>
+
+          <div class="take-meta">
+            <div><span>时长</span><strong id="metaDuration">—</strong></div>
+            <div><span>分段</span><strong id="metaChunks">—</strong></div>
+            <div><span>用时</span><strong id="metaElapsed">—</strong></div>
+            <div class="meta-seed">
+              <span>Seed</span>
+              <strong id="metaSeed">—</strong>
+              <button class="seed-star" id="seedStar" type="button" title="收藏这个 seed" aria-label="收藏这个 seed">☆</button>
+            </div>
+          </div>
+
+          <div class="quote-box">
+            <span class="preview-voice" id="previewVoice">音色：—</span>
+            <p id="previewEmotion">—</p>
+            <blockquote id="previewText">—</blockquote>
+          </div>
+
+          <div class="actions">
+            <button class="btn btn-primary" id="saveBtn" type="button">
+              <svg viewBox="0 0 24 24"><path d="M5 4h11l3 3v13H5zM8 4v6h8V4M8 20v-6h8v6"/></svg>
+              保存到作品
+            </button>
+            <button class="btn btn-ghost" id="exportBtn" type="button">
+              <svg viewBox="0 0 24 24"><path d="M12 3v12m0 0 4-4m-4 4-4-4M4 17v3h16v-3"/></svg>
+              导出 WAV…
+            </button>
+            <button class="btn btn-quiet" id="regenBtn" type="button" title="用相同参数重新生成">
+              <svg viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0-2.3 5.7M20 5v6h-6"/></svg>
+              重新生成
+            </button>
+          </div>
+          <p class="export-hint" id="exportHint"></p>
+        </div>
+
+        <div class="engine-error" id="engineError" hidden>
+          <strong>引擎没有启动</strong>
+          <p id="engineErrorText">请检查模型路径或 GPU 资源占用。</p>
+          <button class="btn btn-ghost" id="retryBtn" type="button">重试启动</button>
+        </div>
+      </aside>
+    </section>
+
+    <section class="library-section dub-only">
+      <div class="library-grid">
+        <section class="library-card">
+          <div class="history-head">
+            <div>
+              <p class="eyebrow">RECENT TAKES</p>
+              <h3>最近生成 <span class="shelf-count" id="recentCount">0 / 15</span></h3>
+            </div>
+            <button class="text-btn" id="refreshBtn" type="button">刷新</button>
+          </div>
+          <div class="history-list shelf-scroll" id="historyList">
+            <p class="history-empty">生成第一条配音后，这里会留下记录。</p>
+          </div>
+        </section>
+
+        <section class="library-card">
+          <div class="history-head">
+            <div>
+              <p class="eyebrow">SAVED TAKES</p>
+              <h3>已保存 <span class="shelf-count" id="savedCount">0</span></h3>
+            </div>
+          </div>
+          <div class="history-list shelf-scroll" id="savedList">
+            <p class="history-empty">点“保存到作品”，把满意的配音收进这里。</p>
+          </div>
+        </section>
+      </div>
+    </section>
+
+    <footer class="footer dub-only">
+      <span>配音工作台 · MVP</span>
+      <span id="dubFooter">模型加载中 · 本地推理</span>
+    </footer>
+
+    <section class="voice-lab" id="voiceLab" hidden>
+      <header class="hero lab-hero">
+        <div class="hero-copy">
+          <p class="eyebrow">VOICE LAB / 音色工坊</p>
+          <h2>把描述，<br><em>变成一把声音。</em></h2>
+          <p class="lede">写下你想要的音色，选一句试听台词，生成三版候选。保存后会以参考音的形式进入配音页的音色库。</p>
+          <div class="session-facts" aria-label="音色工坊参数">
+            <span id="labFactCount"><b>3</b> 个候选</span>
+            <span id="labFactMax">单句上限加载中</span>
+            <span><b>1</b> 路生成</span>
+          </div>
+        </div>
+        <button class="mode-summary" type="button" data-open-mode-panel aria-haspopup="dialog"
+          aria-controls="modeModal" aria-label="当前模式：音色工坊。打开工作模式切换">
+          <span class="mode-summary-icon" aria-hidden="true">
+            <svg class="mode-icon-dub" viewBox="0 0 24 24"><path d="M4 10v4M8 7v10M12 4v16M16 8v8M20 11v2"/></svg>
+            <svg class="mode-icon-lab" viewBox="0 0 24 24"><path d="M12 3l1.7 5.3L19 10l-5.3 1.7L12 17l-1.7-5.3L5 10l5.3-1.7Z"/><path d="M19 16l.8 2.2L22 19l-2.2.8L19 22l-.8-2.2L16 19l2.2-.8Z"/></svg>
+          </span>
+          <span class="mode-summary-copy">
+            <span class="mini-label">当前模式 / WORK MODE</span>
+            <strong class="mode-summary-name">音色工坊</strong>
+            <span class="mode-summary-meta">描述生成 · 三个候选 · 保存音色</span>
+          </span>
+          <span class="mode-summary-side">
+            <span>切换模式</span>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>
+          </span>
+        </button>
+      </header>
+
+      <section class="lab-workspace">
+        <div class="panel input-panel lab-input-panel">
+          <div class="panel-heading">
+            <span class="step">01</span>
+            <div>
+              <h3>音色描述</h3>
+              <p>年龄、音区、音色、语气、语速、性格，越具体越好。</p>
+            </div>
+            <span class="required">必填</span>
+          </div>
+          <textarea id="labDescription" class="text-input lab-description"
+            placeholder="例如：一位二十多岁的清冷女子，中音区，音色干净通透，语速舒缓，带着淡淡的疏离与慵懒，像久居山中的高人；平静中藏着不易察觉的温柔。"></textarea>
+          <div class="field-foot">
+            <span class="hint">可以写“像谁”，但不要只写一个名字；描述声音本身更有效。</span>
+            <span class="counter" id="labDescriptionCount">0 / 500</span>
+          </div>
+          <div class="lab-presets" aria-label="描述快捷词">
+            <button type="button" data-lab-preset="清冷、通透、语速舒缓，带一点疏离感">清冷</button>
+            <button type="button" data-lab-preset="温柔、贴近、气息柔和，尾音轻">温柔</button>
+            <button type="button" data-lab-preset="少年感、清亮、语速偏快，带一点笑意">少年</button>
+            <button type="button" data-lab-preset="低沉的旁白嗓，克制、稳定，句尾下沉">旁白</button>
+          </div>
+
+          <div class="divider"></div>
+
+          <div class="panel-heading">
+            <span class="step">02</span>
+            <div>
+              <h3>试听台词</h3>
+              <p>这句会同时成为参考文本；长度上限由当前模型决定，越干净越适合做参考音。</p>
+            </div>
+            <span class="required">必填</span>
+          </div>
+          <textarea id="labText" class="text-input lab-text"
+            placeholder="例如：今天的风很轻，窗外的树叶慢慢晃动。"></textarea>
+          <div class="field-foot">
+            <button class="text-btn" id="labDefaultTextBtn" type="button">用默认句</button>
+            <span class="counter" id="labTextCount">0 字</span>
+          </div>
+
+          <div class="divider"></div>
+
+          <div class="panel-heading">
+            <span class="step">03</span>
+            <div>
+              <h3>生成设置</h3>
+              <p>模型决定设计后端；seed 留空则每个候选随机。</p>
+            </div>
+            <span class="optional">可选</span>
+          </div>
+          <div class="lab-settings">
+            <div class="setting-block">
+              <label for="labModelSelect">模型</label>
+              <div class="model-control">
+                <select id="labModelSelect" class="setting-select lab-model-select">
+                  <option value="">加载中…</option>
+                </select>
+                <button class="icon-btn" id="labModelSettingsBtn" type="button"
+                  title="模型库与导入" aria-label="模型库与导入" aria-haspopup="dialog">
+                  <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M12 15.2a3.2 3.2 0 1 0 0-6.4 3.2 3.2 0 0 0 0 6.4Z"/>
+                    <path d="M19.4 15a1.7 1.7 0 0 0 .34 1.88l.06.06-2.83 2.83-.06-.06A1.7 1.7 0 0 0 15 19.4a1.7 1.7 0 0 0-1 .6 1.7 1.7 0 0 0-.4 1.1V21h-4v-.1a1.7 1.7 0 0 0-1.1-1.55 1.7 1.7 0 0 0-1.88.34l-.06.06-2.83-2.83.06-.06A1.7 1.7 0 0 0 4.6 15a1.7 1.7 0 0 0-.6-1 1.7 1.7 0 0 0-1.1-.4H3v-4h.1A1.7 1.7 0 0 0 4.65 8.5a1.7 1.7 0 0 0-.34-1.88l-.06-.06 2.83-2.83.06.06A1.7 1.7 0 0 0 9 4.6a1.7 1.7 0 0 0 1-.6 1.7 1.7 0 0 0 .4-1.1V3h4v.1A1.7 1.7 0 0 0 15.5 4.65a1.7 1.7 0 0 0 1.88-.34l.06-.06 2.83 2.83-.06.06A1.7 1.7 0 0 0 19.4 9c.1.36.36.7.7.95.3.2.65.3 1 .3H21v4h-.1A1.7 1.7 0 0 0 19.4 15Z"/>
+                  </svg>
+                </button>
+              </div>
+            </div>
+            <div class="setting-block">
+              <label for="labSeed">Seed</label>
+              <div class="seed-box">
+                <input id="labSeed" class="seed-input" type="number" min="1" max="2147483647"
+                  placeholder="留空 = 随机">
+                <button class="mini-btn" id="labSeedRandomBtn" type="button">随机</button>
+              </div>
+            </div>
+          </div>
+          <div class="lab-generate-bar">
+            <button class="btn btn-primary lab-generate" id="labGenerateBtn" type="button">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h2m3 0h2m3 0h2M4 9v6m16-6v6M8 7v10m8-10v10"/></svg>
+              <span id="labGenerateLabel">生成音色</span>
+            </button>
+            <button class="cancel-btn lab-cancel" id="labCancelBtn" type="button" hidden>
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+              <span>取消</span>
+            </button>
+          </div>
+          <p class="generate-note">首次生成会装载模型；耗时取决于本机 GPU 与模型。候选将按顺序生成。</p>
+        </div>
+
+        <aside class="panel lab-output-panel">
+          <div class="panel-heading">
+            <span class="step">04</span>
+            <div>
+              <h3>候选音色</h3>
+              <p>试听、保存，或下载音频。</p>
+            </div>
+            <span class="take-tag" id="labBatchTag">BATCH —</span>
+          </div>
+
+          <div class="lab-empty" id="labEmpty">
+            <div class="empty-wave lab-empty-wave" aria-hidden="true">
+              <span></span><span></span><span></span><span></span><span></span>
+              <span></span><span></span><span></span><span></span><span></span>
+              <span></span><span></span><span></span><span></span><span></span>
+            </div>
+            <strong>还没有候选</strong>
+            <p>写下描述与试听台词，点击「生成音色」。一次会给出三个不同 seed 的版本。</p>
+          </div>
+          <div class="lab-candidates" id="labCandidates" hidden></div>
+
+          <div class="lab-output-actions" id="labOutputActions" hidden>
+            <button class="btn btn-quiet" id="labRegenerateBtn" type="button">
+              <svg viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0-2.3 5.7M20 5v6h-6"/></svg>
+              重新生成一轮
+            </button>
+            <span class="hint" id="labOutputHint">保存后可下载音色包，直接在配音页使用。</span>
+          </div>
+        </aside>
+      </section>
+
+      <footer class="footer">
+        <span>音色工坊 · 描述生成音色</span>
+        <span id="labFooter">模型加载中 · 保存为参考音</span>
+      </footer>
+    </section>
+  </main>
+
+  <div class="modal-backdrop" id="voiceModal" hidden>
+    <section class="modal" role="dialog" aria-modal="true" aria-labelledby="voiceModalTitle">
+      <header class="modal-head">
+        <div>
+          <p class="eyebrow">VOICE LIBRARY</p>
+          <h3 id="voiceModalTitle">选择音色</h3>
+          <p class="modal-sub">选中后立即用于下一次生成；历史作品仍保留生成时的音色。</p>
+        </div>
+        <button class="modal-close" id="voiceClose" type="button" aria-label="关闭">×</button>
+      </header>
+
+      <div class="voice-list" id="voiceList"></div>
+
+      <section class="import-box">
+        <div class="import-copy">
+          <h4>导入音色</h4>
+          <p>从文件夹、角色音色卡或音色包导入；参考音频和参考文本必须成对出现。</p>
+        </div>
+        <div class="import-actions">
+          <button class="btn btn-ghost" id="importFolderBtn" type="button">选择文件夹</button>
+          <button class="btn btn-ghost" id="importFileBtn" type="button">选择音色包 / 音色卡</button>
+        </div>
+        <details class="import-help">
+          <summary>导入格式与要求</summary>
+          <ul>
+            <li><strong>工作台音色包</strong>：<code>.zip</code> 内含 <code>voice.json</code> + <code>ref.wav</code>（可在同一子文件夹）。</li>
+            <li><strong>通用音色文件夹</strong>：<code>meta.json</code> + <code>ref.wav</code>；读取 <code>name</code>、<code>prompt_text</code>、<code>instruct</code>。</li>
+            <li><strong>角色音色卡</strong>：<code>音色卡.json</code>，含 <code>voice_ref</code>、<code>reference_text</code>、<code>design_instruction</code>；参考音频路径可相对或绝对。</li>
+            <li><strong>参考音频</strong>：WAV；采样率、声道和位深按当前模型要求（当前为 24 kHz、单声道、16-bit PCM）；1–60 秒，建议 3–30 秒干净人声，不要音乐和混响。</li>
+            <li><strong>参考文本</strong>：必须与参考音频逐字一致；缺失或明显不匹配会降低音色稳定性。</li>
+          </ul>
+        </details>
+        <p class="import-status" id="importStatus"></p>
+      </section>
+    </section>
+  </div>
+
+  <div class="modal-backdrop" id="modelModal" hidden>
+    <section class="modal model-modal" role="dialog" aria-modal="true" aria-labelledby="modelModalTitle">
+      <header class="modal-head">
+        <div>
+          <p class="eyebrow">MODEL LIBRARY</p>
+          <h3 id="modelModalTitle">模型库</h3>
+          <p class="modal-sub">支持 Breeze GGUF 与 IndexTTS2 工程目录。导入只登记路径，不复制大文件；删除只移出列表，不删除磁盘文件。</p>
+        </div>
+        <button class="modal-close" id="modelModalClose" type="button" aria-label="关闭">×</button>
+      </header>
+      <div class="model-adapter-grid">
+        <div class="model-adapter-card">
+          <span class="mini-label">ADAPTER 01</span>
+          <strong>Breeze · GGUF</strong>
+          <p>AudioCPP Vulkan 后端；文件夹内含兼容的 <code>.gguf</code>，可选 <code>model.json</code> 覆盖名称、分段上限。</p>
+        </div>
+        <div class="model-adapter-card">
+          <span class="mini-label">ADAPTER 02</span>
+          <strong>IndexTTS2 · 工程目录</strong>
+          <p>文件夹内含 <code>config.yaml</code> 与 <code>gpt.pth</code>，并提供模型自己的 Python 环境（<code>.venv</code>）或 <code>model.json</code> 的 <code>python</code> 路径。</p>
+        </div>
+      </div>
+      <div class="model-list" id="modelList"></div>
+      <div class="environment-status" id="environmentStatus"></div>
+      <div class="model-import">
+        <div class="model-import-head">
+          <div>
+            <h4>导入模型</h4>
+            <p>选一个 GGUF 文件；首次使用同品牌模型时，会提示安装对应运行环境。</p>
+          </div>
+          <div class="model-import-actions">
+            <button class="btn btn-primary" id="modelImportGgufBtn" type="button">选择 GGUF 文件</button>
+            <button class="btn btn-ghost" id="modelImportBtn" type="button">选择整个文件夹</button>
+          </div>
+        </div>
+        <p class="import-status" id="modelImportStatus"></p>
+        <details class="import-format">
+          <summary>导入格式与要求</summary>
+          <ul>
+            <li><strong>Breeze</strong>：文件夹含一个或多个 <code>.gguf</code>；可选 <code>model.json</code> 描述 id、名称、分段上限。</li>
+            <li><strong>IndexTTS2</strong>：文件夹含 <code>config.yaml</code>、<code>gpt.pth</code>，并带 <code>.venv</code>；也可用 <code>model.json</code> 指定 <code>adapter</code>、<code>config</code>、<code>python</code>。</li>
+            <li><strong>后端</strong>：Breeze 为 <code>breeze</code>；IndexTTS2 为 <code>index_tts2</code>。本软件不做格式转换、量化或训练。</li>
+            <li><strong>删除</strong>：只移除列表条目，不会删除你磁盘上的模型文件。</li>
+          </ul>
+          <p>完整字段见源码仓库 <code>docs/adapters/README.md</code> 与 <code>docs/model-import.md</code>（发行包不包含 <code>docs/</code>）。</p>
+        </details>
+      </div>
+      <div class="modal-actions">
+        <button class="btn btn-ghost" id="setupOpenBtn" type="button">安装模型与环境</button>
+      </div>
+    </section>
+  </div>
+
+  <div class="modal-backdrop" id="modelCandidateModal" hidden>
+    <section class="modal model-modal" role="dialog" aria-modal="true" aria-labelledby="modelCandidateTitle">
+      <header class="modal-head">
+        <div>
+          <p class="eyebrow">MODEL CANDIDATES</p>
+          <h3 id="modelCandidateTitle">选择要导入的模型</h3>
+          <p class="modal-sub" id="modelCandidateSub">这个文件夹里找到多个模型文件。</p>
+        </div>
+        <button class="modal-close" id="modelCandidateClose" type="button" aria-label="关闭">×</button>
+      </header>
+      <div class="model-candidate-list" id="modelCandidateList"></div>
+      <div class="modal-actions">
+        <button class="btn btn-primary" id="modelCandidateConfirm" type="button">导入所选</button>
+        <button class="btn btn-ghost" id="modelCandidateCancel" type="button">取消</button>
+      </div>
+    </section>
+  </div>
+
+  <div class="modal-backdrop" id="envInstallModal" hidden>
+    <section class="modal model-modal" role="dialog" aria-modal="true" aria-labelledby="envInstallTitle">
+      <header class="modal-head">
+        <div>
+          <p class="eyebrow">MODEL ENVIRONMENT</p>
+          <h3 id="envInstallTitle">安装运行环境</h3>
+          <p class="modal-sub" id="envInstallSub">这个模型需要先安装对应的运行环境，程序会自动解压并校验。</p>
+        </div>
+        <button class="modal-close" id="envInstallClose" type="button" aria-label="关闭">×</button>
+      </header>
+      <div class="env-install-body">
+        <div class="env-install-meta">
+          <strong id="envInstallLabel">Breeze AudioCPP · Vulkan</strong>
+          <span id="envInstallPhase">准备中</span>
+        </div>
+        <div class="env-progress" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+          <span id="envProgressBar"></span>
+        </div>
+        <p class="env-install-message" id="envInstallMessage">正在准备环境包…</p>
+      </div>
+      <div class="modal-actions">
+        <button class="btn btn-primary" id="envInstallConfirm" type="button">安装并继续</button>
+        <button class="btn btn-ghost" id="envInstallCancel" type="button">取消</button>
+      </div>
+    </section>
+  </div>
+
+  <div class="modal-backdrop" id="modeModal" hidden>
+    <section class="modal mode-modal" role="dialog" aria-modal="true" aria-labelledby="modeModalTitle">
+      <header class="modal-head">
+        <div>
+          <p class="eyebrow">WORK MODE</p>
+          <h3 id="modeModalTitle">选择工作模式</h3>
+          <p class="modal-sub">切换工作台不会丢掉当前输入；每种模式都围绕同一条配音流程服务。</p>
+        </div>
+        <button class="modal-close" id="modeModalClose" type="button" aria-label="关闭">×</button>
+      </header>
+      <div class="mode-picker" id="modePicker"></div>
+      <p class="mode-picker-foot">后续模式会继续出现在这里；当前版本提供配音与音色工坊。</p>
+    </section>
+  </div>
+
+  <div class="modal-backdrop" id="seedModal" hidden>
+    <section class="modal modal-small" role="dialog" aria-modal="true" aria-labelledby="seedModalTitle">
+      <header class="modal-head">
+        <div>
+          <p class="eyebrow">SEED FAVORITE</p>
+          <h3 id="seedModalTitle">收藏 seed</h3>
+          <p class="modal-sub" id="seedModalSeed">—</p>
+        </div>
+        <button class="modal-close" id="seedModalClose" type="button" aria-label="关闭">×</button>
+      </header>
+      <label class="seed-note-label" for="seedNoteInput">备注（方便下次挑 seed）</label>
+      <input class="seed-note-input" id="seedNoteInput" type="text" maxlength="120"
+        placeholder="例如：适合清冷开场" />
+      <p class="setting-hint">收藏后会出现在音频设置的 seed 下拉里，不单独占用列表。</p>
+      <div class="modal-actions">
+        <button class="btn btn-primary" id="seedFavSave" type="button">收藏</button>
+        <button class="btn btn-ghost" id="seedFavRemove" type="button">取消收藏</button>
+      </div>
+    </section>
+  </div>
+
+  <div class="modal-backdrop" id="saveVoiceModal" hidden>
+    <section class="modal modal-small" role="dialog" aria-modal="true" aria-labelledby="saveVoiceTitle">
+      <header class="modal-head">
+        <div>
+          <p class="eyebrow">SAVE VOICE</p>
+          <h3 id="saveVoiceTitle">保存为音色</h3>
+          <p class="modal-sub" id="saveVoiceSub">候选 01 · seed —</p>
+        </div>
+        <button class="modal-close" id="saveVoiceClose" type="button" aria-label="关闭">×</button>
+      </header>
+      <label class="seed-note-label" for="saveVoiceName">音色名</label>
+      <input class="seed-note-input" id="saveVoiceName" type="text" maxlength="40"
+        placeholder="例如：日常旁白" />
+      <label class="seed-note-label" for="saveVoiceNote">备注（可选）</label>
+      <input class="seed-note-input" id="saveVoiceNote" type="text" maxlength="120"
+        placeholder="例如：适合清冷旁白、慢速台词" />
+      <p class="setting-hint">保存后会以候选音频作为参考音，试听台词作为参考文本，描述作为基础语气。</p>
+      <div class="modal-actions">
+        <button class="btn btn-primary" id="saveVoiceConfirm" type="button">保存到音色库</button>
+        <button class="btn btn-ghost" id="saveVoiceCancel" type="button">取消</button>
+      </div>
+    </section>
+  </div>
+
+  <div class="modal-backdrop" id="alertModal" hidden>
+    <section class="modal alert-modal" role="alertdialog" aria-modal="true" aria-labelledby="alertTitle">
+      <header class="modal-head">
+        <div>
+          <p class="modal-kicker">NOTICE</p>
+          <h2 id="alertTitle">提示</h2>
+        </div>
+        <button class="icon-btn modal-close" id="alertClose" type="button" aria-label="关闭">×</button>
+      </header>
+      <p class="alert-message" id="alertMessage"></p>
+      <div class="modal-actions">
+        <button class="btn btn-primary" id="alertConfirm" type="button" hidden>确认本次生成</button>
+        <button class="btn btn-primary" id="alertOk" type="button">知道了</button>
+      </div>
+      <label class="alert-reminder" id="alertReminderWrap" hidden>
+        <span>提醒选项</span>
+        <select class="setting-select" id="alertReminder">
+          <option value="ask">每次需询问</option>
+          <option value="always">始终允许</option>
+        </select>
+      </label>
+    </section>
+  </div>
+
+  <div class="modal-backdrop" id="setupModal" hidden>
+    <section class="modal setup-modal" role="dialog" aria-modal="true" aria-labelledby="setupTitle"
+      aria-describedby="setupIntro" tabindex="-1">
+      <header class="modal-head">
+        <div>
+          <p class="eyebrow">FIRST RUN</p>
+          <h3 id="setupTitle">首次设置</h3>
+          <p class="modal-sub" id="setupIntro">先安装模型，再安装模型运行环境</p>
+        </div>
+        <button class="modal-close" id="setupClose" type="button" aria-label="关闭">×</button>
+      </header>
+
+      <div class="setup-flow">
+        <section class="setup-section" aria-labelledby="setupModelHeading">
+          <div class="setup-section-head">
+            <div class="setup-section-title">
+              <span class="setup-step" aria-hidden="true">01</span>
+              <h4 id="setupModelHeading">安装模型</h4>
+            </div>
+            <span class="setup-badge" id="setupModelBadge">待安装</span>
+          </div>
+          <p class="setup-hint">把 GGUF 或只含一个 GGUF 的 zip 放进模型库，或选择任意文件夹扫描；扫描后点“安装所选模型”。</p>
+          <div class="setup-grid" id="setupModelList" role="radiogroup" aria-labelledby="setupModelHeading"></div>
+          <div class="setup-empty" id="setupModelEmpty" hidden>
+            <p>扫描位置：<code id="setupModelPath">—</code></p>
+            <p class="setup-empty-note">还没有找到可安装的模型。放入模型库、点击“选择文件夹扫描”，或从模型库导入。</p>
+          </div>
+          <div class="setup-section-actions">
+            <button class="btn btn-ghost" id="setupModelFolderBtn" type="button">选择文件夹扫描</button>
+            <button class="btn btn-ghost" id="setupOpenLibraryBtn" type="button">打开模型库</button>
+            <button class="btn btn-primary" id="setupModelInstallBtn" type="button">安装所选模型</button>
+          </div>
+        </section>
+
+        <section class="setup-section" aria-labelledby="setupEnvHeading">
+          <div class="setup-section-head">
+            <div class="setup-section-title">
+              <span class="setup-step" aria-hidden="true">02</span>
+              <h4 id="setupEnvHeading">安装运行环境</h4>
+            </div>
+            <span class="setup-badge" id="setupEnvBadge">待安装</span>
+          </div>
+          <p class="setup-hint" id="setupEnvHint">模型安装完成后，才能安装对应的运行环境。可以把环境包放进环境库，或选择任意文件夹扫描。</p>
+          <div class="setup-bundles" id="setupEnvList" role="radiogroup" aria-labelledby="setupEnvHeading"></div>
+          <div class="setup-empty" id="setupEnvEmpty" hidden>
+            <p>扫描位置：<code id="setupEnvPath">—</code></p>
+            <p class="setup-empty-note">还没有找到可用的环境包。把带 <code>manifest.json</code> 的环境 zip 放进环境库、点击“选择文件夹扫描”，或直接选择环境包文件夹。</p>
+          </div>
+          <div class="setup-section-actions">
+            <button class="btn btn-ghost" id="setupEnvFolderBtn" type="button">选择文件夹扫描</button>
+            <button class="btn btn-primary" id="setupEnvInstallBtn" type="button" disabled>安装所选环境</button>
+          </div>
+        </section>
+      </div>
+
+      <p class="setup-status" id="setupStatus" role="status" aria-live="polite"></p>
+      <div class="setup-progress" id="setupProgress" role="progressbar" aria-label="安装进度"
+        aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" hidden>
+        <span id="setupProgressBar"></span>
+      </div>
+      <p class="setup-hint setup-progress-text" id="setupProgressText" hidden></p>
+
+      <div class="modal-actions setup-actions">
+        <button class="btn btn-primary" id="setupInstallBtn" type="button" disabled>安装并进入</button>
+        <button class="btn btn-ghost" id="setupLaterBtn" type="button">稍后</button>
+      </div>
+      <div class="setup-reminder">
+        <label for="setupRemindSelect">稍后提醒</label>
+        <select class="setting-select" id="setupRemindSelect">
+          <option value="always">每次启动都提醒</option>
+          <option value="today">今天不再提醒</option>
+          <option value="never">不再提醒</option>
+        </select>
+        <button class="text-btn setup-rescan" id="setupRescanBtn" type="button">重新扫描</button>
+        <button class="text-btn setup-rescan" id="setupResetScanBtn" type="button">恢复默认扫描</button>
+      </div>
+    </section>
+  </div>
+
+  <div class="setup-boot" id="setupBoot" hidden role="status" aria-live="polite">
+    <span class="setup-boot-spinner" aria-hidden="true"></span>
+    <p id="setupBootText">正在启动引擎…</p>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <audio id="audio" preload="metadata"></audio>
+  <script src="/app.js"></script>
+  <script src="/setup.js"></script>
+</body>
+</html>

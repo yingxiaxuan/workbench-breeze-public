@@ -1,0 +1,4 @@
+{
+  "BREEZE_TTS_SERVER": "C:\\path\\to\\audiocpp_server.exe",
+  "BREEZE_TTS_MODEL": "C:\\path\\to\\breeze-tts-2-q4_0.gguf"
+}

@@ -1,0 +1,9 @@
+# Text always checks out LF so a checkout is byte-identical on every platform,
+# overriding any autocrlf rewrite (the Windows default).
+# Binaries are auto-detected and left untouched.
+* text=auto eol=lf
+
+# cmd batch files are always CRLF regardless of core.autocrlf
+run.bat text eol=crlf
+*.bat text eol=crlf
+*.cmd text eol=crlf
